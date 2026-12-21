@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://powdertrack.torchtechnology.de/sitemap.xml
