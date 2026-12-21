@@ -1,0 +1,30 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "YPWP5W574Q.de.torchtechnology.slopetrack"
+        ],
+        "components": [
+          {
+            "/": "/d/*",
+            "comment": "Tagesduell invite: /d/<CODE>, also /d/?c=<CODE>"
+          },
+          {
+            "/": "/f/*",
+            "comment": "Friend invite: /f/<CODE>, also /f/?c=<CODE>"
+          },
+          {
+            "/": "/g/*",
+            "comment": "Gruppe invite: /g/<CODE>, also /g/?c=<CODE>"
+          }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "YPWP5W574Q.de.torchtechnology.slopetrack"
+    ]
+  }
+}
