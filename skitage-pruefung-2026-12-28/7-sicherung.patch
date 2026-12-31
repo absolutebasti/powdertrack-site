@@ -1,0 +1,46 @@
+diff --git a/app/lib/data/db/days_repository.dart b/app/lib/data/db/days_repository.dart
+index 59e00a17..7d7ff6ab 100644
+--- a/app/lib/data/db/days_repository.dart
++++ b/app/lib/data/db/days_repository.dart
+@@ -502,7 +502,14 @@ class DaysRepository {
+         await (db.delete(db.syncOutbox)..where((o) => o.dayId.equals(id))).go();
+       }
+     }
+-    final remoteTrack = remote['track_path'] as String?;
++    var remoteTrack = remote['track_path'] as String?;
++    // The own edit coming back while its push still waits: the totals arrived,
++    // the track did not. The path on the server is the *previous* backup; taken
++    // over, the push would believe the track is safe and never send the new one.
++    if (existing != null && existing.updatedAt == remoteUpdated && existing.trackPath == null &&
++        await (db.select(db.syncOutbox)..where((o) => o.dayId.equals(id))..limit(1)).getSingleOrNull() != null) {
++      remoteTrack = null;
++    }
+     final deletedAt = _ts(remote['deleted_at']);
+     final startedAt = _ts(remote['started_at']) ?? existing?.startedAt ?? remoteUpdated;
+     final skiDistanceM = _d(remote['ski_distance_m']);
+diff --git a/app/test/data/sync/sync_service_test.dart b/app/test/data/sync/sync_service_test.dart
+index 2db7f8d5..0771eadc 100644
+--- a/app/test/data/sync/sync_service_test.dart
++++ b/app/test/data/sync/sync_service_test.dart
+@@ -131,6 +131,21 @@ void main() {
+     expect(await repo.trackPathOf('d1'), 'u1/d1.json.gz');
+   });
+ 
++  test('AUDIT: a pull between a failed upload and its retry does not bring the stale backup back', () async {
++    await seedFinishedDay(repo, points: samplePoints());
++    await service().syncNow();
++    expect(api.uploads, ['d1']);
++    await repo.reopenDay('d1');
++    await repo.appendPoints('d1', samplePoints(startedAt: sampleStartedAt + 60000));
++    await repo.finishDay('d1', endedAt: sampleStartedAt + 120000, stats: sampleStats, segments: const []);
++    // The totals arrived, the upload did not (no signal on the mountain).
++    final day = await (repo.db.select(repo.db.days)..where((d) => d.id.equals('d1'))).getSingle();
++    api.remoteDays.clear();
++    api.remoteDays.add({...remoteRow(deviceUpdatedAt: day.updatedAt), 'track_path': 'u1/d1.json.gz'});
++    await service().syncNow();
++    expect(api.uploads, ['d1', 'd1'], reason: 'the longer track must go up');
++  });
++
+   test('a failed upload keeps the durable job; the day totals are pushed', () async {
+     await seedFinishedDay(repo, points: samplePoints());
+     final failing = _UploadThrows();
